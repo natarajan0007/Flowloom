@@ -7,7 +7,7 @@ import { json } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
 import { xml } from '@codemirror/lang-xml';
 import { tags as t } from '@lezer/highlight';
-import { C, MONO } from './render/svg.js';
+import { MONO } from './render/svg.js';
 
 const setMarks = StateEffect.define();
 const marks = StateField.define({
@@ -30,19 +30,21 @@ const marks = StateField.define({
 });
 
 const highlight = HighlightStyle.define([
-  { tag: [t.propertyName, t.tagName, t.definition(t.propertyName)], color: C.black, fontWeight: '600' },
-  { tag: [t.string, t.attributeValue, t.content], color: C.g900 },
-  { tag: [t.number, t.bool, t.null, t.keyword], color: C.black },
-  { tag: [t.punctuation, t.bracket, t.angleBracket, t.separator], color: C.g600 },
-  { tag: t.comment, color: C.g600, fontStyle: 'italic' },
+  { tag: [t.propertyName, t.tagName, t.definition(t.propertyName)], color: 'var(--black)', fontWeight: '600' },
+  { tag: [t.string, t.attributeValue, t.content], color: 'var(--black)' },
+  { tag: [t.number, t.bool, t.null, t.keyword], color: 'var(--black)' },
+  { tag: [t.punctuation, t.bracket, t.angleBracket, t.separator], color: 'var(--g600)' },
+  { tag: t.comment, color: 'var(--g600)', fontStyle: 'italic' },
 ]);
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '13px', backgroundColor: C.white },
+  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--white)' },
+  '.cm-content': { caretColor: 'var(--black)' },
+  '.cm-cursor': { borderLeftColor: 'var(--black)' },
   '.cm-scroller': { fontFamily: MONO, lineHeight: '1.6' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-gutters': { backgroundColor: C.white, color: C.g600, border: 'none' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: C.oat },
+  '.cm-gutters': { backgroundColor: 'var(--white)', color: 'var(--g600)', border: 'none' },
+  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--oat)' },
 });
 
 const LANGUAGES = { json, jsonl: json, yaml, xml };
@@ -56,6 +58,12 @@ export function createEditor(parent, { doc, onChange }) {
     doc,
     extensions: [
       basicSetup,
+      // A second agent file pasted mid line still has to start on its own line.
+      EditorView.clipboardInputFilter.of((text, state) => {
+        const { from } = state.selection.main;
+        const midLine = from > state.doc.lineAt(from).from;
+        return midLine && /^(AGENT|SUPERVISOR):/.test(text) ? `\n\n${text}` : text;
+      }),
       theme,
       syntaxHighlighting(highlight),
       marks,

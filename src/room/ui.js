@@ -107,7 +107,7 @@ export function createRoomUi({ guest, editor, canvas, current, view, applyMeta, 
     $('#room-bar').hidden = !active;
     $('#share').textContent = active && !isDirect ? 'Room link' : 'Share';
     $('#share').hidden = active && isDirect;
-    $('#direct').textContent = active && isDirect ? 'Invite' : 'Direct';
+    $('#direct b').textContent = active && isDirect ? 'Invite' : 'Direct';
     $('#direct').hidden = active && !isDirect;
     if (!active) {
       $('#people').replaceChildren();

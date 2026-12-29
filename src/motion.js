@@ -1,5 +1,5 @@
 // All diagram motion. Uses the Web Animations API, so SVG attributes stay clean for export.
-import { el } from './render/svg.js';
+import { C, el } from './render/svg.js';
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const still = () => reduced.matches;
@@ -70,7 +70,7 @@ export function createMotion() {
         run(card, [{ transform: at(before) }, { transform: at(p) }], { duration: 500 });
       }
       if (before && before.text !== card.textContent) {
-        run(card.querySelector('.frame'), [{ stroke: '#000000', strokeWidth: 6, offset: 0 }], { duration: 1100 });
+        run(card.querySelector('.frame'), [{ stroke: C.black, strokeWidth: 6, offset: 0 }], { duration: 1100 });
       }
       delays.set(key, delay);
     });
@@ -129,8 +129,9 @@ export function createMotion() {
       seen = new Map();
       links = new Set();
     },
-    play(stage, type, { replay = false, rebuilt = true, down = false } = {}) {
-      if (still() || !stage.firstElementChild) return;
+    // force: a video export animates even when the screen is set to reduce motion.
+    play(stage, type, { replay = false, rebuilt = true, down = false, force = false } = {}) {
+      if ((still() && !force) || !stage.firstElementChild) return;
       if (type !== 'mermaid') own(stage, replay, down);
       else if (replay || rebuilt) {
         // Mermaid reuses its SVG, so drop the old dots first.

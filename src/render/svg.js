@@ -41,8 +41,10 @@ export function text(parent, content, attrs) {
   return node;
 }
 
-const ctx = document.createElement('canvas').getContext('2d');
+// Made on first use, so tests can load this file without a page.
+let ctx;
 export function measure(content, size, family, weight = 400) {
+  ctx ??= document.createElement('canvas').getContext('2d');
   ctx.font = `${weight} ${size}px ${family}`;
   return ctx.measureText(content).width;
 }

@@ -24,6 +24,7 @@
     "hyperdht": "^6.37.0",
     "hyperswarm": "^4.17.2",
     "jsonc-parser": "^3.3.1",
+    "mediabunny": "^1.66.8",
     "mermaid": "^13.0.0",
     "papaparse": "^5.7.2",
     "ws": "^8.23.4",

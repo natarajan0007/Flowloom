@@ -8,6 +8,15 @@ const GAP_X = 72;
 const GAP_Y = 18;
 const MAX_ROWS = 100; // per card, or one long list becomes thousands of elements
 
+// Numbers, true, false and null each have their own theme colour.
+function valueColour(value) {
+  const v = String(value);
+  if (v === 'true') return C.yes ?? C.black;
+  if (v === 'false') return C.no ?? C.black;
+  if (v === 'null') return C.nil ?? C.black;
+  return /^-?\d+(\.\d+)?$/.test(v) ? (C.number ?? C.black) : C.black;
+}
+
 export function renderTree(root, { collapsed, onSelect, onToggle, style, rowFill, down = false }) {
   const boxes = [];
   const columns = [];
@@ -77,7 +86,7 @@ export function renderTree(root, { collapsed, onSelect, onToggle, style, rowFill
         const mid = x1 + (kid.x - x1) / 2;
         d = `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${kid.x},${y2}`;
       }
-      el('path', { d, class: 'edge', 'data-to': kid.key, 'data-key': kid.key }, edges);
+      el('path', { d, class: 'edge', 'data-from': box.key, 'data-to': kid.key, 'data-key': kid.key }, edges);
     });
   }
 
@@ -107,7 +116,7 @@ export function renderTree(root, { collapsed, onSelect, onToggle, style, rowFill
         'font-family': MONO,
         'font-size': 12,
         'font-weight': 500,
-        fill: r.child ? C.g600 : C.black,
+        fill: r.child ? C.g600 : valueColour(r.v),
       });
       if (r.child) {
         text(row, r.open ? '−' : '+', { x: box.width - PAD, y: y + 16, 'text-anchor': 'end', 'font-family': MONO, 'font-size': 14, fill: C.black });

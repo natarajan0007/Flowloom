@@ -11,7 +11,9 @@ function repaint(svg) {
     for (const line of svg.querySelectorAll('.lineWrapper line')) line.style.stroke = C.g600;
     for (const head of svg.querySelectorAll('marker path')) head.style.fill = C.g600;
   }
-  [...svg.querySelectorAll('.nodes .node rect, .node > rect[data-sankey]')].forEach((r, i) => (r.style.fill = tone(i)[0]));
+  [...svg.querySelectorAll('.nodes .node rect, .node > rect[data-sankey]')]
+    .filter((r) => !r.style.fill) // boxes painted above keep their own text colour
+    .forEach((r, i) => (r.style.fill = tone(i)[0]));
   for (const icon of svg.querySelectorAll('[style*="#087ebf" i], [fill="#087ebf" i]')) icon.style.fill = '#191919';
 }
 
@@ -22,9 +24,18 @@ function colour(svg) {
     for (const s of shapes) Object.assign(s.style, { fill, stroke: fill });
     for (const t of labels) t.style.fill = ink;
   };
+  // ER tables keep their rows readable: the colour goes on the name and the lines.
+  const table = (node, i) => {
+    const [fill, ink] = tone(i);
+    Object.assign(node.querySelector('.outer-path').style, { fill, stroke: fill });
+    for (const r of node.querySelectorAll('[class^="row-rect"] rect, [class^="row-rect"] path')) Object.assign(r.style, { fill: C.white, stroke: 'none' });
+    for (const d of node.querySelectorAll('.divider, .divider path')) Object.assign(d.style, { fill: 'none', stroke: C.g300 });
+    for (const t of node.querySelectorAll('text, tspan')) t.style.fill = t.closest('[class^="row-rect"]') || t.closest('.attribute-type, .attribute-name, .attribute-keys, .attribute-comment') ? C.black : ink;
+  };
   [...svg.querySelectorAll('.node')].forEach((node, i) => {
     const shapes = [...node.querySelectorAll('rect, polygon, circle, ellipse, path')].filter((s) => !s.closest('.label'));
-    paint(shapes, node.querySelectorAll('text, tspan'), i);
+    if (node.querySelector('.divider')) table(node, i);
+    else paint(shapes, node.querySelectorAll('text, tspan'), i);
   });
   // Sequence diagrams draw each actor twice, top and bottom, in the same column.
   const boxes = [...svg.querySelectorAll('rect.actor')];
@@ -35,6 +46,11 @@ function colour(svg) {
     const mine = labels.filter((t) => Math.abs(Number(t.getAttribute('x')) - x) < 2);
     paint(boxes.filter((b) => middle(b) === x), mine.flatMap((t) => [t, ...t.querySelectorAll('tspan')]), i);
   });
+}
+
+// Mermaid reads colours once, so a new theme sets it up again.
+export function resetMermaid() {
+  mermaidPromise = undefined;
 }
 
 function load() {

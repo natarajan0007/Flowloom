@@ -84,6 +84,30 @@ HANDOFF:
     WHEN: caller asks for a person
 `,
   },
+  sql: {
+    name: 'SQL schema',
+    hint: 'Supabase and Postgres tables',
+    file: 'schema.sql',
+    text: `-- Tables copied from a database.
+create table public.members (
+  id uuid primary key,
+  name text not null,
+  joined_at timestamptz default now()
+);
+
+create table public.books (
+  id bigint generated always as identity primary key,
+  title text not null
+);
+
+create table public.loans (
+  id bigint primary key,
+  member_id uuid not null references public.members (id),
+  book_id bigint not null references public.books (id),
+  due_on date
+);
+`,
+  },
   json: {
     name: 'JSON',
     hint: 'Objects, arrays and nested data',

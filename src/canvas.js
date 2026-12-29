@@ -250,7 +250,7 @@ async function buildExport(svg, box) {
   return { markup: new XMLSerializer().serializeToString(copy), ...box };
 }
 
-export async function toPng({ markup, width, height }) {
+export async function toImage({ markup, width, height }, type = 'image/png') {
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   await image.decode();
@@ -262,5 +262,5 @@ export async function toPng({ markup, width, height }) {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
   ctx.drawImage(image, 0, 0, width, height);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png'));
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image export failed'))), type, 0.92));
 }

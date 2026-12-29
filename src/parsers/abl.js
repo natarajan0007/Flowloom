@@ -50,7 +50,55 @@ const property = (item, key) => {
   return unquote(e.text.slice(key.length + 1)) || e.block || '';
 };
 
+const AGENT_LINE = /^(?:AGENT|SUPERVISOR):[ \t]*([^\s#]+)/;
+
+// Several agent files can sit in one document, one after another.
+export function splitAgents(source) {
+  const lines = source.split('\n');
+  const heads = lines.flatMap((raw, at) => (raw.match(AGENT_LINE) ? [{ name: raw.match(AGENT_LINE)[1], at }] : []));
+  const seen = new Map();
+  return heads.map(({ name, at }, i) => {
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    // The first agent keeps whatever sits above it.
+    const start = i ? at : 0;
+    return { name: count > 1 ? `${name} (${count})` : name, line: at + 1, start, text: lines.slice(start, heads[i + 1]?.at).join('\n') };
+  });
+}
+
+// One agent out of several. Blank lines in front keep line numbers true to the editor.
+export const parseAblAgent = (agent) => parseOne('\n'.repeat(agent.start) + agent.text);
+
+// One file draws as that agent. Several draw as a map of who hands over to whom.
 export function parseAbl(source) {
+  const agents = splitAgents(source);
+  return agents.length > 1 ? overview(agents) : parseOne(source);
+}
+
+function overview(agents) {
+  const doc = { title: 'Agents', direction: 'right', nodes: new Map(), groups: [], edges: [] };
+  const add = (name, fields) => {
+    if (!doc.nodes.has(name)) doc.nodes.set(name, { id: name, label: name, sub: 'Agent', notes: [], links: [], props: [], group: null, declared: true, ...fields });
+    return doc.nodes.get(name);
+  };
+  const parsed = agents.map((agent) => ({ agent, one: parseAblAgent(agent) }));
+  for (const { agent, one } of parsed) {
+    const tools = [...one.nodes.keys()].filter((id) => id.startsWith('tool:')).length;
+    const root = one.nodes.get('agent');
+    add(agent.name, { sub: `${root.sub}${tools ? ` · ${tools} tool${tools > 1 ? 's' : ''}` : ''}`, notes: root.notes, line: agent.line });
+  }
+  for (const { agent, one } of parsed) {
+    for (const e of one.edges) {
+      if (!e.to.startsWith('agent:')) continue;
+      const to = e.to.slice(6);
+      add(to, { sub: 'File not added', line: e.line });
+      doc.edges.push({ ...e, from: agent.name, to });
+    }
+  }
+  return doc;
+}
+
+function parseOne(source) {
   const sections = [];
   source.split('\n').forEach((raw, i) => {
     const head = !/^\s/.test(raw) && raw.trimEnd().match(SECTION);

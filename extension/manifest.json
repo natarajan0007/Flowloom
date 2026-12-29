@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Open in Flowloom",
+  "version": "0.1.0",
+  "description": "Draw the selected text, or a raw data page, in your local Flowloom.",
+  "permissions": ["contextMenus", "activeTab", "scripting"],
+  "action": { "default_title": "Open in Flowloom" },
+  "background": { "service_worker": "background.js" }
+}

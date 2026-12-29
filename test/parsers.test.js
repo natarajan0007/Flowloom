@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { detect } from '../src/detect.js';
 import { parseJson, parseYaml, parseCsv, parseJsonl } from '../src/parsers/data.js';
 import { parseLoom } from '../src/parsers/loom.js';
-import { parseAbl } from '../src/parsers/abl.js';
+import { parseAbl, parseAblAgent, splitAgents } from '../src/parsers/abl.js';
+import { parseSql, sqlToMermaid } from '../src/parsers/sql.js';
 import { SAMPLES } from '../src/samples.js';
 
 test('every sample is detected as its own type', () => {
@@ -90,4 +91,43 @@ test('abl needs a named agent, and yaml agents stay yaml', () => {
   assert.equal(detect('agent: A\ngoal: g'), 'yaml');
   assert.equal(detect('# c\nSUPERVISOR: Router\nGOAL: "x"'), 'abl');
   assert.throws(() => parseAbl('GOAL: "x"'), { line: 1 });
+});
+
+test('sql tables and foreign keys become an ER diagram', () => {
+  const out = sqlToMermaid(SAMPLES.sql.text);
+  assert.match(out, /members \|\|--o\{ loans : "member_id"/);
+  assert.match(out, /uuid member_id FK/);
+  assert.match(out, /bigint id PK/);
+  const tricky = parseSql(`CREATE TABLE "A b" (x int, y text default 'a,)b', primary key (x));
+    alter table only public.c add constraint f foreign key (x) references "A b"(x);
+    create table c (x int -- ) , (
+    );`);
+  assert.deepEqual([...tricky.tables.keys()], ['A_b', 'c']);
+  assert.equal(tricky.tables.get('A_b').get('x').pk, true);
+  assert.deepEqual(tricky.links, [['c', ['x'], 'A_b']]);
+  assert.throws(() => parseSql('create table a (x int'), { line: 1 });
+  assert.equal(detect('-- note\nCREATE TABLE a (x int);'), 'sql');
+});
+
+test('several ABL agents draw as one map and keep their line numbers', () => {
+  const source = `SUPERVISOR: Desk
+HANDOFF:
+  - TO: Billing
+    WHEN: intent == "bill"
+  - TO: Repairs
+
+AGENT: Billing
+DESCRIPTION: "Bills"
+TOOLS:
+  find_bill(id: string) -> object
+`;
+  const agents = splitAgents(source);
+  assert.deepEqual(agents.map((a) => [a.name, a.line]), [['Desk', 1], ['Billing', 7]]);
+  const map = parseAbl(source);
+  assert.deepEqual([...map.nodes.keys()], ['Desk', 'Billing', 'Repairs']);
+  assert.equal(map.nodes.get('Repairs').sub, 'File not added');
+  assert.equal(map.nodes.get('Billing').sub, 'Agent · 1 tool');
+  assert.equal(map.edges.length, 2);
+  assert.equal(parseAblAgent(agents[1]).nodes.get('tool:find_bill').line, 10);
+  assert.deepEqual(splitAgents('AGENT: A\nAGENT: A').map((a) => a.name), ['A', 'A (2)']);
 });

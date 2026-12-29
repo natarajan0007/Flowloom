@@ -4,7 +4,7 @@
 
 ### Paste data. Get a living diagram.
 
-![Diagrams](https://img.shields.io/badge/diagrams-8_formats-5CC83A?style=for-the-badge)
+![Diagrams](https://img.shields.io/badge/diagrams-9_formats-5CC83A?style=for-the-badge)
 ![Private](https://img.shields.io/badge/your_data-stays_local-191919?style=for-the-badge)
 ![Peer to peer](https://img.shields.io/badge/direct_rooms-no_server-5CC83A?style=for-the-badge)
 ![MCP](https://img.shields.io/badge/MCP-ready-454545?style=for-the-badge)
@@ -35,7 +35,7 @@ flowchart LR
 
 | | What you get |
 |---|---|
-| 🧩 **Any input** | Mermaid, Loom, ABL, JSON, YAML, XML, CSV, JSONL |
+| 🧩 **Any input** | Mermaid, Loom, ABL, SQL, JSON, YAML, XML, CSV, JSONL |
 | 🎞️ **Motion** | Diagrams build step by step, with moving flow dots |
 | 🗂️ **Projects** | Folders, session IDs, versions and compare |
 | 🤝 **Together** | Live cursors and chat |
@@ -55,7 +55,7 @@ Open http://localhost:5173. Tests: `npm test`.
 
 ## Types
 
-Mermaid, Loom, ABL, JSON, YAML, XML, CSV, JSONL. The app detects the type. Use the Type menu to force one.
+Mermaid, Loom, ABL, SQL, JSON, YAML, XML, CSV, JSONL. The app detects the type. Use the Type menu to force one.
 
 ## Use
 
@@ -70,12 +70,15 @@ Mermaid, Loom, ABL, JSON, YAML, XML, CSV, JSONL. The app detects the type. Use t
 | Turn top to bottom, or back | Top down / Left right |
 | Replay the build | Play |
 | Stop or start moving dots | Flow |
-| Export | PNG or SVG |
+| Change colours | Theme: 8 themes, save your own in any colour, import and export |
+| Walk through step by step | Tour. Arrows move, space pauses, Esc ends |
+| Export | Export: PNG, JPEG, SVG, or an MP4 of the build or the tour |
 
 Motion turns off when your system asks for reduced motion.
 
 ## Projects
 
+- **Menu** or Cmd/Ctrl + K opens a searchable list of every action.
 - **Projects** opens folders and saved diagrams.
 - A saved diagram gets a session ID, such as `s-1a2b3c4d5e6f`. It saves as you type.
 - Open it again with `http://localhost:5173/?s=<session ID>`.
@@ -154,9 +157,9 @@ npm install
 npm run dev
 ```
 
-1. Host: click **Direct**, enter your name, then **Start room**.
+1. Host: open **Menu**, click **Direct**, enter your name, then **Start room**.
 2. Send the invite link. Read out the 6-digit code.
-3. Teammate: click **Direct**, then **Join with invite**.
+3. Teammate: open **Menu**, click **Direct**, then **Join with invite**.
 
 | Fact | Detail |
 |---|---|
@@ -201,6 +204,21 @@ claude mcp add flowloom --scope user -- node "$PWD/mcp/server.js"
 Tools: `list_projects`, `create_folder`, `create_diagram`, `get_diagram`, `update_diagram`, `compare_diagrams`.
 
 Keep `npm run dev` running to view them. An open diagram updates within 2 seconds. Set `FLOWLOOM_URL` if the port differs.
+
+## Apps and integrations
+
+Open **Menu**, then **Apps and integrations**.
+
+| App | What it does |
+|---|---|
+| Supabase and SQL | Paste `CREATE TABLE` statements to get an ER diagram |
+| MCP server | Claude Code creates and edits diagrams |
+| Desktop app | Install from Chrome, Edge or Safari. Needs `npm run dev` running. |
+| Chrome extension | Load the `extension` folder. Right click selected text, then **Open in Flowloom**. |
+
+## Multi agent ABL
+
+Paste agent files one after another, or open several at once. Tabs show all agents or one agent. Click a card to open that agent.
 
 ## Loom format
 

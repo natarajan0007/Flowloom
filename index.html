@@ -4,23 +4,60 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Flowloom</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23191919'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%235CC83A'/%3E%3C/svg%3E" />
   </head>
   <body>
     <header>
-      <span class="brand"><i></i>Flowloom</span>
+      <button class="brand" id="home" type="button" title="Home"><i></i>Flowloom</button>
+      <button id="menu-open" type="button" aria-expanded="false" aria-controls="menu" aria-haspopup="dialog">Menu <kbd data-key="K"></kbd></button>
+      <div id="menu-shade" hidden></div>
+      <div id="menu" role="dialog" aria-label="Menu" hidden>
+      <input id="menu-search" type="search" placeholder="What do you want to do?" aria-label="Search actions" autocomplete="off" />
+      <section>
+        <h3>File</h3>
+        <div class="tiles">
+          <button class="tile" type="button" data-icon="new" id="new"><b>New</b><small>Start a blank diagram</small></button>
+          <button class="tile" type="button" data-icon="open" id="open"><b>Open file</b><small>Or drop it on the page</small><kbd data-key="O"></kbd></button>
+          <button class="tile" type="button" data-icon="save" id="save"><b>Save file</b><small>Download the source text</small><kbd data-key="S"></kbd></button>
+        </div>
+      </section>
+      <section>
+        <h3>Diagram</h3>
+        <div class="tiles">
+          <button class="tile" type="button" data-icon="tour" data-run="[data-act=tour]"><b>Tour</b><small>Walk through step by step</small></button>
+          <button class="tile" type="button" data-icon="export" data-run="[data-act=export]"><b>Export</b><small>Image or video</small></button>
+          <button class="tile" type="button" data-icon="fit" data-run="[data-act=fit]"><b>Fit to screen</b><small>Show the whole diagram</small></button>
+        </div>
+      </section>
+      <section>
+        <h3>Projects and people</h3>
+        <div class="tiles">
+          <button class="tile" type="button" data-icon="projects" id="projects" aria-expanded="false"><b>Projects</b><small>Folders and saved diagrams</small></button>
+          <button class="tile" type="button" data-icon="snapshot" id="snapshot"><b>Save version</b><small>Keep a copy to restore</small></button>
+          <button class="tile" type="button" data-icon="compare" id="compare-open"><b>Compare</b><small>See what changed</small></button>
+          <button class="tile" type="button" data-icon="direct" id="direct" title="Work together without a server"><b>Direct</b><small>Work together without a server</small></button>
+        </div>
+      </section>
+      <section>
+        <h3>Preferences</h3>
+        <div class="tiles">
+          <button class="tile" type="button" data-icon="theme" id="theme-open"><b>Theme</b><small>Colours, import and export</small></button>
+          <button class="tile" type="button" data-icon="apps" id="apps-open"><b>Apps and integrations</b><small>SQL, MCP, desktop, Chrome</small></button>
+        </div>
+      </section>
+      <section>
+        <h3>Quick theme</h3>
+        <div id="menu-themes"></div>
+      </section>
+      <p class="none" hidden>No action matches.</p>
+      <footer><span>Arrows move</span><span>Enter runs</span><span>Esc closes</span></footer>
+      </div>
       <input id="filename" value="untitled" aria-label="Diagram name" spellcheck="false" />
       <button id="session" title="Copy session ID" hidden></button>
       <span class="spacer"></span>
       <span id="room-bar" hidden><span id="room-state"></span><span id="people"></span><button id="chat-open" aria-expanded="false">Chat <b id="chat-count" hidden></b></button><button id="leave">Leave</button></span>
       <button id="share">Share</button>
-      <button id="direct" title="Work together without a server">Direct</button>
-      <button id="projects" aria-expanded="false">Projects</button>
-      <button id="snapshot">Save version</button>
-      <button id="compare-open">Compare</button>
-      <button id="new">New</button>
-      <button id="open">Open file</button>
-      <button id="save">Save file</button>
     </header>
 
     <div id="conflict" hidden>
@@ -43,6 +80,7 @@
               <option value="mermaid">Mermaid</option>
               <option value="loom">Loom</option>
               <option value="abl">ABL</option>
+              <option value="sql">SQL</option>
               <option value="json">JSON</option>
               <option value="yaml">YAML</option>
               <option value="xml">XML</option>
@@ -68,12 +106,22 @@
             <rect class="box lead" style="--i:3" x="200" y="33" width="44" height="24" rx="6" />
           </svg>
           <h1>Start a diagram</h1>
-          <p>Type or paste in the editor. It draws itself.</p>
+          <button id="home-back" type="button" hidden>Back to my diagram</button>
+          <p id="start-hint">Type or paste in the editor. It draws itself.</p>
           <div id="cards"></div>
           <p class="small">Or drop a file anywhere.</p>
         </div>
 
         <aside id="details" class="overlay" hidden></aside>
+
+        <nav id="agents" aria-label="Agents" hidden></nav>
+        <div id="tourbar" class="overlay" role="group" aria-label="Tour" hidden>
+          <button data-tour="back" title="Previous step (left arrow)">Back</button>
+          <button data-tour="toggle" title="Play or pause (space)">Pause</button>
+          <button data-tour="next" title="Next step (right arrow)">Next</button>
+          <span id="tour-count" aria-live="polite"></span>
+          <button data-tour="exit" title="End the tour (Esc)">Exit</button>
+        </div>
 
         <div id="toolbar" class="overlay">
           <button data-act="out" title="Zoom out">−</button>
@@ -83,12 +131,12 @@
           <button data-act="turn" title="Turn the diagram">Top down</button>
           <button data-act="play" title="Replay the build">Play</button>
           <button data-act="flow" title="Moving dots on or off" aria-pressed="true">Flow</button>
+          <button data-act="tour" title="Walk through the diagram step by step">Tour</button>
           <span class="rule"></span>
           <input id="search" type="search" placeholder="Search" aria-label="Search diagram" />
           <span id="found"></span>
           <span class="rule"></span>
-          <button data-act="png">PNG</button>
-          <button data-act="svg">SVG</button>
+          <button data-act="export" title="Save as image or video">Export</button>
         </div>
       </section>
 
@@ -126,9 +174,79 @@
     </section>
 
     <dialog id="room-dialog"></dialog>
+    <dialog id="apps-dialog">
+      <h2>Apps and integrations</h2>
+      <h3>Supabase and SQL</h3>
+      <p>In Supabase, open the schema view and copy it as SQL. Paste it in the editor to see the tables.</p>
+      <p><button type="button" data-app="sql">Show a sample</button></p>
+      <h3>MCP server</h3>
+      <p>Let Claude Code create and edit diagrams. Run this in the Flowloom folder.</p>
+      <pre>claude mcp add flowloom --scope user -- node "$PWD/mcp/server.js"</pre>
+      <p><button type="button" data-app="copy">Copy command</button></p>
+      <h3>Desktop app</h3>
+      <p>Chrome or Edge: use Install in the address bar. Safari: File, then Add to Dock. Keep <code>npm run dev</code> running.</p>
+      <p><button type="button" data-app="install" hidden>Install app</button></p>
+      <h3>Chrome extension</h3>
+      <p>Open <code>chrome://extensions</code>, turn on Developer mode, and load the <code>extension</code> folder. Then right click selected text.</p>
+      <div class="actions"><button type="button" data-app="close">Close</button></div>
+    </dialog>
+    <dialog id="theme-dialog" aria-label="Theme">
+      <div class="head"><h2>Theme</h2><button type="button" data-theme-act="close">Close</button></div>
+      <h3>Light</h3>
+      <div class="swatches" id="themes-light"></div>
+      <h3>Dark</h3>
+      <div class="swatches" id="themes-dark"></div>
+      <label class="check"><input type="checkbox" id="theme-many" checked /> Many card colours</label>
+      <h3>Your themes</h3>
+      <div class="swatches" id="themes-mine"></div>
+      <h3>Card colours</h3>
+      <div id="theme-tones"></div>
+      <h3>Other colours</h3>
+      <div id="theme-colours"></div>
+      <p class="error" role="status"></p>
+      <div class="actions">
+        <button type="button" data-theme-act="import">Import</button>
+        <button type="button" data-theme-act="export">Export</button>
+        <button type="button" data-theme-act="reset">Reset colours</button>
+        <button type="button" data-theme-act="keep">Save as my theme</button>
+        <button type="button" data-theme-act="forget" hidden>Delete theme</button>
+      </div>
+      <input id="theme-file" type="file" accept=".json" hidden />
+    </dialog>
+    <dialog id="export-dialog">
+      <form method="dialog">
+        <h2>Export diagram</h2>
+        <fieldset>
+          <legend>File type</legend>
+          <label><input type="radio" name="kind" value="png" checked /><b>PNG</b><span>Sharp still image</span></label>
+          <label><input type="radio" name="kind" value="jpg" /><b>JPEG</b><span>Smaller still image</span></label>
+          <label><input type="radio" name="kind" value="svg" /><b>SVG</b><span>Scales to any size</span></label>
+          <label><input type="radio" name="kind" value="video" /><b>MP4</b><span>Animated build and flow</span></label>
+        </fieldset>
+        <label id="export-style" hidden>Animation
+          <select name="style">
+            <option value="build">Build and flow</option>
+            <option value="tour">Tour, step by step</option>
+          </select>
+        </label>
+        <label id="export-length" hidden>Length
+          <select name="seconds">
+            <option value="4">4 seconds</option>
+            <option value="6" selected>6 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+        </label>
+        <progress id="export-progress" max="1" value="0" hidden></progress>
+        <p class="error" role="status"></p>
+        <div class="actions">
+          <button type="button" data-cancel>Cancel</button>
+          <button type="submit" class="primary">Export</button>
+        </div>
+      </form>
+    </dialog>
     <div id="toasts" role="status"></div>
 
-    <input id="file" type="file" hidden accept=".mmd,.mermaid,.loom,.abl,.json,.yaml,.yml,.xml,.csv,.tsv,.jsonl,.ndjson,.txt" />
+    <input id="file" type="file" multiple hidden accept=".mmd,.mermaid,.loom,.abl,.sql,.json,.yaml,.yml,.xml,.csv,.tsv,.jsonl,.ndjson,.txt" />
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -46,7 +46,7 @@ tool('create_folder', 'Create a project folder.', { name: z.string() }, ({ name 
 
 tool(
   'create_diagram',
-  'Create a diagram and get its session ID. Source can be Mermaid, Loom, ABL, JSON, YAML, XML, CSV or JSONL. ' +
+  'Create a diagram and get its session ID. Source can be Mermaid, Loom, ABL, SQL, JSON, YAML, XML, CSV or JSONL. ' +
     'Loom: "id: Label | subtitle" declares a node, "a -> b: label" links two, "group Name" ... "end" groups them.',
   { name: z.string(), text: z.string(), folder: z.string().optional(), type },
   (args) => {

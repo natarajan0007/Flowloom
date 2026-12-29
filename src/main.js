@@ -2,14 +2,18 @@ import './styles.css';
 import { detect } from './detect.js';
 import { DATA_PARSERS } from './parsers/data.js';
 import { parseLoom } from './parsers/loom.js';
-import { parseAbl } from './parsers/abl.js';
+import { parseAbl, parseAblAgent, splitAgents } from './parsers/abl.js';
+import { sqlToMermaid } from './parsers/sql.js';
 import { renderTree } from './render/tree.js';
 import { renderGraph } from './render/graph.js';
-import { renderMermaid, mermaidDirection, turnMermaid } from './render/mermaid.js';
-import { createCanvas, toPng } from './canvas.js';
+import { renderMermaid, mermaidDirection, turnMermaid, resetMermaid } from './render/mermaid.js';
+import { createCanvas, toImage } from './canvas.js';
 import { createMotion } from './motion.js';
 import { createEditor } from './editor.js';
 import { SAMPLES } from './samples.js';
+import { createTour } from './tour.js';
+import { createThemeUi } from './themeui.js';
+import { createMenu } from './menu.js';
 import { createProjects } from './projects.js';
 import { createCompare } from './compareview.js';
 import { createRoomUi } from './room/ui.js';
@@ -17,8 +21,8 @@ import { createRoomUi } from './room/ui.js';
 const $ = (s) => document.querySelector(s);
 const STORE = 'flowloom';
 const GRAPH_PARSERS = { loom: parseLoom, abl: parseAbl };
-const NAMES = { mermaid: 'Mermaid', loom: 'Loom', abl: 'ABL', json: 'JSON', yaml: 'YAML', xml: 'XML', csv: 'CSV', jsonl: 'JSONL' };
-const EXTENSIONS = { mmd: 'mermaid', mermaid: 'mermaid', loom: 'loom', abl: 'abl', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', csv: 'csv', tsv: 'csv', jsonl: 'jsonl', ndjson: 'jsonl' };
+const NAMES = { mermaid: 'Mermaid', loom: 'Loom', abl: 'ABL', sql: 'SQL', json: 'JSON', yaml: 'YAML', xml: 'XML', csv: 'CSV', jsonl: 'JSONL' };
+const EXTENSIONS = { mmd: 'mermaid', mermaid: 'mermaid', loom: 'loom', abl: 'abl', sql: 'sql', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', csv: 'csv', tsv: 'csv', jsonl: 'jsonl', ndjson: 'jsonl' };
 
 function restore() {
   try {
@@ -79,19 +83,69 @@ function fail(error) {
   $('#canvas').classList.add('stale');
 }
 
+const tour = createTour({
+  onStep(card) {
+    const node = model.doc?.nodes.get(card.dataset.id);
+    // Show the side panel only when the card has something more to say.
+    if (node && (node.notes.length || node.links.length || node.props.length)) showNode(node);
+    else {
+      closeDetails();
+      editor.mark([]);
+    }
+  },
+  onState(state) {
+    $('#tourbar').hidden = !state;
+    $('#toolbar').hidden = Boolean(state);
+    if (!state) {
+      closeDetails();
+      editor.mark([]);
+      return;
+    }
+    $('#tour-count').textContent = `${state.at + 1} / ${state.total}`;
+    $('#tourbar [data-tour=toggle]').textContent = state.playing ? 'Pause' : 'Play';
+  },
+});
+
+function startTour() {
+  if (!model || !canvas.hasContent()) return status('error', 'Nothing to tour yet');
+  // Finish the build animation so no card is left half faded.
+  for (const a of canvas.stage.getAnimations({ subtree: true })) {
+    if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+  }
+  canvas.fit(true);
+  if (!tour.start(canvas.stage)) status('error', 'This diagram has no steps to tour');
+}
+
+$('#tourbar').addEventListener('click', (e) => {
+  const act = e.target.dataset.tour;
+  if (act === 'back') tour.move(-1);
+  if (act === 'next') tour.move(1);
+  if (act === 'toggle') tour.toggle();
+  if (act === 'exit') tour.stop();
+});
+window.addEventListener('keydown', (e) => {
+  // Typing in the editor or a field keeps its own keys.
+  if (!tour.active() || e.target.closest?.('input, textarea, select, dialog, .cm-editor')) return;
+  const act = { ArrowRight: () => tour.move(1), ArrowLeft: () => tour.move(-1), ' ': () => tour.toggle(), Escape: () => tour.stop() }[e.key];
+  if (!act) return;
+  e.preventDefault();
+  act();
+});
+
 async function update() {
   const ticket = ++run;
   const source = editor.get();
   persist();
 
   const type = typeSelect.value === 'auto' ? detect(source) : typeSelect.value;
-  $('#start').hidden = Boolean(source.trim());
+  $('#start').hidden = !atHome && Boolean(source.trim());
   if (!source.trim()) {
     model = null;
     canvas.show(null);
     motion.reset();
     closeDetails();
     editor.mark([]);
+    showAgents();
     $('#canvas').classList.remove('stale');
     needsFit = true;
     status('idle', 'Ready');
@@ -105,6 +159,15 @@ async function update() {
       const drawn = await renderMermaid(turnMermaid(source, direction));
       if (ticket !== run) return;
       next = { type, drawn, natural: mermaidDirection(source) };
+    } else if (type === 'sql') {
+      const drawn = await renderMermaid(sqlToMermaid(source));
+      if (ticket !== run) return;
+      // Drawn by Mermaid, so it behaves like Mermaid from here on.
+      next = { type: 'mermaid', label: 'SQL', drawn, natural: null };
+    } else if (type === 'abl') {
+      const agents = splitAgents(source);
+      const open = agents.length > 1 ? agents.find((a) => a.name === agentView) : null;
+      next = { type, agents, open, doc: open ? parseAblAgent(open) : parseAbl(source) };
     } else if (GRAPH_PARSERS[type]) {
       next = { type, doc: GRAPH_PARSERS[type](source) };
     } else {
@@ -125,18 +188,20 @@ async function update() {
 }
 
 function draw(source = editor.get(), rebuilt = false) {
+  tour.stop();
   let count = null;
   let cut = false;
   if (model.type === 'mermaid') {
     canvas.show(model.drawn.element);
   } else {
     const drawn = GRAPH_PARSERS[model.type]
-      ? renderGraph(model.doc, { onSelect: showNode, direction })
+      ? renderGraph(model.doc, { onSelect: pickNode, direction })
       : renderTree(model.root, { collapsed, onSelect: showData, onToggle: toggle, down: direction === 'down' });
     canvas.show(drawn.element);
     count = drawn.count;
     cut = drawn.truncated;
   }
+  showAgents();
   $('#canvas').classList.remove('stale');
   if (needsFit) canvas.fit();
   else canvas.refresh();
@@ -146,8 +211,53 @@ function draw(source = editor.get(), rebuilt = false) {
 
   const lines = source.trimEnd().split('\n').length;
   const size = count === null ? `${lines} lines` : `${count} node${count === 1 ? '' : 's'}`;
-  status('ok', `${NAMES[model.type]} · ${size}${model.truncated || cut ? ' · large file, partly shown' : ''}`);
+  status('ok', `${model.label ?? NAMES[model.type]} · ${size}${model.truncated || cut ? ' · large file, partly shown' : ''}`);
   $('#search').dispatchEvent(new Event('input'));
+}
+
+// Multi agent ABL: tabs choose between the map of all agents and one agent.
+let agentView = null;
+
+function showAgents() {
+  const bar = $('#agents');
+  const agents = model?.type === 'abl' ? model.agents : [];
+  bar.hidden = !agents.length;
+  if (bar.hidden) return;
+  const tab = (label, name, on) => {
+    const button = make('button', label);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(on));
+    button.onclick = () => openAgent(name);
+    return button;
+  };
+  const tabs = agents.length > 1
+    ? [tab(`All ${agents.length} agents`, null, !model.open), ...agents.map((a) => tab(a.name, a.name, model.open?.name === a.name))]
+    : [tab(agents[0].name, null, true)];
+  const add = make('button', '+ Add agent files');
+  add.type = 'button';
+  add.className = 'add';
+  add.onclick = () => {
+    adding = true;
+    $('#file').click();
+  };
+  bar.replaceChildren(...tabs, add);
+}
+
+async function openAgent(name) {
+  agentView = name;
+  needsFit = true;
+  motion.reset();
+  await update();
+  const agent = model?.agents?.find((a) => a.name === name);
+  if (agent) editor.mark([{ line: agent.line, class: 'mark-selected' }], true);
+}
+
+// A card that stands for another agent opens it. Other cards show their details.
+function pickNode(node) {
+  const name = model.open || !(model.agents?.length > 1) ? node.id.replace(/^agent:/, '') : node.id;
+  const other = model.agents?.length > 1 && name !== model.open?.name && model.agents.some((a) => a.name === name);
+  if (other) openAgent(name);
+  else showNode(node);
 }
 
 // Which way the diagram on screen runs. Null means it cannot be turned.
@@ -272,6 +382,8 @@ function showNode(node) {
 }
 
 function load(text, name, type = 'auto', { keepSession = false } = {}) {
+  agentView = null;
+  goHome(false);
   // A sample or file is a new document, not an edit of the open project.
   // In a room it replaces the shared text instead.
   if (!keepSession && !rooms.active()) projects.detach();
@@ -288,10 +400,19 @@ function load(text, name, type = 'auto', { keepSession = false } = {}) {
   update();
 }
 
-async function openFile(file) {
-  if (!file) return;
-  if (file.size > 5 * 1024 * 1024) return status('error', 'File is over 5 MB');
-  load(await file.text(), file.name, EXTENSIONS[file.name.split('.').pop().toLowerCase()] ?? 'auto');
+let adding = false; // the next files join the current agents
+
+async function openFiles(files) {
+  const append = adding;
+  adding = false;
+  const list = [...files];
+  if (!list.length) return;
+  if (list.reduce((n, f) => n + f.size, 0) > 5 * 1024 * 1024) return status('error', 'Files are over 5 MB');
+  const texts = await Promise.all(list.map((f) => f.text()));
+  if (!append && list.length === 1) return load(texts[0], list[0].name, EXTENSIONS[list[0].name.split('.').pop().toLowerCase()] ?? 'auto');
+  if (!texts.every((t) => splitAgents(t).length)) return status('error', 'Only ABL agent files can be combined');
+  const joined = [...(append ? [editor.get()] : []), ...texts].map((t) => t.trimEnd()).join('\n\n');
+  load(`${joined}\n`, append ? filename : 'agents.abl', 'abl', { keepSession: append });
 }
 
 function download(blob, name) {
@@ -302,18 +423,86 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-async function exportImage(kind) {
-  if (!canvas.hasContent()) return status('error', 'Nothing to export yet');
-  try {
-    const out = await canvas.exportSvg();
-    const base = filename.replace(/\.[^.]+$/, '');
-    const blob = kind === 'svg' ? new Blob([out.markup], { type: 'image/svg+xml' }) : await toPng(out);
-    download(blob, `${base}.${kind}`);
-    status('ok', `Exported ${base}.${kind}`);
-  } catch (error) {
-    status('error', error.message);
-  }
+const exportDialog = $('#export-dialog');
+const exportForm = exportDialog.querySelector('form');
+let exporting = null; // AbortController while a file is being made
+
+async function makeFile(kind, { seconds, style }, signal) {
+  const diagram = await canvas.exportSvg();
+  if (kind === 'svg') return { blob: new Blob([diagram.markup], { type: 'image/svg+xml' }), ext: 'svg' };
+  if (kind !== 'video') return { blob: await toImage(diagram, kind === 'jpg' ? 'image/jpeg' : 'image/png'), ext: kind };
+  // Loaded only when needed. It is the largest part of this feature.
+  const { toVideo } = await import('./video.js');
+  const bar = $('#export-progress');
+  bar.hidden = false;
+  return toVideo(diagram, { kind: model.type, down: currentDirection() === 'down', seconds, style, signal, onProgress: (p) => (bar.value = p) });
 }
+
+function openExport() {
+  if (!canvas.hasContent() || !model) return status('error', 'Nothing to export yet');
+  exportDialog.querySelector('.error').textContent = '';
+  exportDialog.showModal();
+}
+
+exportForm.onchange = () => {
+  const video = exportForm.elements.kind.value === 'video';
+  $('#export-style').hidden = !video;
+  // A tour is as long as its steps.
+  $('#export-length').hidden = !video || exportForm.elements.style.value === 'tour';
+};
+exportForm.onsubmit = async (e) => {
+  e.preventDefault();
+  if (exporting) return;
+  const job = (exporting = new AbortController());
+  const button = exportForm.querySelector('.primary');
+  button.disabled = true;
+  exportDialog.querySelector('.error').textContent = '';
+  try {
+    const kind = exportForm.elements.kind.value;
+    const { seconds, style } = exportForm.elements;
+    const file = await makeFile(kind, { seconds: Number(seconds.value), style: style.value }, job.signal);
+    if (file && !job.signal.aborted) {
+      const name = `${filename.replace(/\.[^.]+$/, '')}.${file.ext}`;
+      download(file.blob, name);
+      status('ok', `Exported ${name}`);
+      exportDialog.close();
+    }
+  } catch (error) {
+    exportDialog.querySelector('.error').textContent = error.message;
+  } finally {
+    exporting = null;
+    button.disabled = false;
+    $('#export-progress').hidden = true;
+    $('#export-progress').value = 0;
+  }
+};
+exportDialog.querySelector('[data-cancel]').onclick = () => exportDialog.close();
+// Closing by any route, Escape included, stops the work.
+exportDialog.onclose = () => exporting?.abort();
+
+// Home shows the start panel full width. The diagram stays as it was.
+let atHome = false;
+
+function goHome(on) {
+  if (atHome === on) return;
+  atHome = on;
+  const content = Boolean(editor.get().trim());
+  if (on) {
+    tour.stop();
+    closeDetails();
+  }
+  document.body.classList.toggle('home', on);
+  $('#home-back').hidden = !(on && content);
+  $('#start-hint').textContent = on ? 'Pick a sample or open a file.' : 'Type or paste in the editor. It draws itself.';
+  $('#start').hidden = !on && content;
+  if (!on) requestAnimationFrame(() => canvas.fit(true));
+}
+$('#home').onclick = () => goHome(true);
+$('#home-back').onclick = () => goHome(false);
+document.addEventListener('keydown', (e) => {
+  // The menu and dialogs use Escape first.
+  if (e.key === 'Escape' && atHome && !e.target.closest?.('#menu, dialog')) goHome(false);
+});
 
 // Start panel
 for (const [type, sample] of Object.entries(SAMPLES)) {
@@ -335,9 +524,12 @@ $('#new').onclick = () => {
   load('', 'untitled');
   editor.focus();
 };
-$('#open').onclick = openCard.onclick = () => $('#file').click();
+$('#open').onclick = openCard.onclick = () => {
+  adding = false;
+  $('#file').click();
+};
 $('#file').onchange = (e) => {
-  openFile(e.target.files[0]);
+  openFiles(e.target.files);
   e.target.value = '';
 };
 $('#save').onclick = () => download(new Blob([editor.get()], { type: 'text/plain' }), filename === 'untitled' ? 'untitled.txt' : filename);
@@ -360,7 +552,12 @@ $('#toolbar').addEventListener('click', (e) => {
   }
   if (act === 'turn') turn();
   if (act === 'flow') setFlow($('#canvas').classList.contains('no-flow'));
-  if (act === 'png' || act === 'svg') exportImage(act);
+  if (act === 'export') openExport();
+  if (act === 'tour') {
+    // Drop focus so space and the arrows drive the tour.
+    e.target.blur();
+    startTour();
+  }
 });
 function setFlow(on) {
   $('#canvas').classList.toggle('no-flow', !on);
@@ -405,7 +602,7 @@ window.addEventListener('drop', (e) => {
   if (!e.dataTransfer?.files.length) return;
   e.preventDefault();
   e.stopPropagation();
-  openFile(e.dataTransfer.files[0]);
+  openFiles(e.dataTransfer.files);
 }, true);
 
 $('#splitter').addEventListener('pointerdown', (e) => {
@@ -475,6 +672,60 @@ rooms = createRoomUi({
 document.body.classList.toggle('guest', guest);
 fetch('/api/library').then((r) => document.body.classList.toggle('hosted', !r.ok), () => {});
 
+const themes = createThemeUi({
+  key: `${STORE}.theme`,
+  download,
+  onChange() {
+    resetMermaid();
+    update();
+  },
+});
+$('#theme-open').onclick = () => themes.toggle();
+
+createMenu({ themes });
+
+// Apps and integrations
+const apps = $('#apps-dialog');
+let installer = null; // the browser's install prompt, when it offers one
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installer = e;
+  apps.querySelector('[data-app=install]').hidden = false;
+});
+$('#apps-open').onclick = () => apps.showModal();
+apps.addEventListener('click', async (e) => {
+  const act = e.target.dataset.app;
+  if (act === 'close') apps.close();
+  if (act === 'sql') {
+    apps.close();
+    load(SAMPLES.sql.text, SAMPLES.sql.file);
+  }
+  if (act === 'copy') {
+    try {
+      await navigator.clipboard.writeText(apps.querySelector('pre').textContent);
+      e.target.textContent = 'Copied';
+    } catch {
+      e.target.textContent = 'Select the text to copy';
+    }
+  }
+  if (act === 'install') {
+    await installer?.prompt();
+    e.target.hidden = true;
+  }
+});
+
+// Text handed over by the browser extension, in the part of the address a server never sees.
+function incoming() {
+  if (!location.hash.startsWith('#open=')) return null;
+  const data = location.hash.slice(6);
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    return new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
 // Card sizes come from text measurement, so wait for the fonts.
 Promise.all([
   document.fonts.load("600 13px 'Inter Tight'"),
@@ -483,5 +734,10 @@ Promise.all([
   if (guest) {
     await update();
     rooms.join();
-  } else if (!(await projects.restore())) update();
+  } else {
+    const handed = incoming();
+    // A new diagram, so saved work is never overwritten.
+    if (handed) load(handed, 'from-browser');
+    else if (!(await projects.restore())) update();
+  }
 });

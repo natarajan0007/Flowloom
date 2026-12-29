@@ -213,12 +213,25 @@ Open **Menu**, then **Apps and integrations**.
 |---|---|
 | Supabase and SQL | Paste `CREATE TABLE` statements to get an ER diagram |
 | MCP server | Claude Code creates and edits diagrams |
-| Desktop app | Install from Chrome, Edge or Safari. Needs `npm run dev` running. |
+| Desktop app | Install from Chrome, Edge or Safari. Needs the app running. |
 | Chrome extension | Load the `extension` folder. Right click selected text, then **Open in Flowloom**. |
 
 ## Multi agent ABL
 
 Paste agent files one after another, or open several at once. Tabs show all agents or one agent. Click a card to open that agent.
+
+## Podman container
+
+```sh
+npm run deploy
+```
+
+Builds the image and replaces the `flowloom` container. Open http://localhost:5173. Projects stay in `~/.flowloom`. Run it again after any change.
+
+| Task | Command |
+|---|---|
+| Stop | `podman stop flowloom` |
+| Logs | `podman logs -f flowloom` |
 
 ## Loom format
 

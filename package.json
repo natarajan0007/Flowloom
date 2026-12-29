@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
-    "share": "vite build && node share/server.js"
+    "share": "vite build && node share/server.js",
+    "deploy": "sh scripts/deploy.sh"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",

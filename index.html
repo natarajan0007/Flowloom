@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nodeloom</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23191919'/%3E%3Crect x='5' y='5' width='6' height='6' fill='%235CC83A'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <span class="brand"><i></i>Nodeloom</span>
+      <input id="filename" value="untitled" aria-label="Diagram name" spellcheck="false" />
+      <button id="session" title="Copy session ID" hidden></button>
+      <span class="spacer"></span>
+      <span id="room-bar" hidden><span id="room-state"></span><span id="people"></span><button id="chat-open" aria-expanded="false">Chat <b id="chat-count" hidden></b></button><button id="leave">Leave</button></span>
+      <button id="share">Share</button>
+      <button id="direct" title="Work together without a server">Direct</button>
+      <button id="projects" aria-expanded="false">Projects</button>
+      <button id="snapshot">Save version</button>
+      <button id="compare-open">Compare</button>
+      <button id="new">New</button>
+      <button id="open">Open file</button>
+      <button id="save">Save file</button>
+    </header>
+
+    <div id="conflict" hidden>
+      <span>This diagram changed elsewhere.</span>
+      <button id="theirs">Use theirs</button>
+      <button id="mine">Keep mine</button>
+    </div>
+
+    <main>
+      <aside id="library" hidden></aside>
+      <section id="pane">
+        <div id="editor"></div>
+        <footer>
+          <span id="dot"></span>
+          <span id="status">Ready</span>
+          <span class="spacer"></span>
+          <label>Type
+            <select id="type">
+              <option value="auto">Auto</option>
+              <option value="mermaid">Mermaid</option>
+              <option value="loom">Loom</option>
+              <option value="json">JSON</option>
+              <option value="yaml">YAML</option>
+              <option value="xml">XML</option>
+              <option value="csv">CSV</option>
+              <option value="jsonl">JSONL</option>
+            </select>
+          </label>
+        </footer>
+      </section>
+      <div id="splitter" role="separator" aria-orientation="vertical"></div>
+
+      <section id="canvas">
+        <div id="start" class="overlay">
+          <svg class="hero" viewBox="0 0 260 90" aria-hidden="true">
+            <path class="wire" pathLength="1" d="M60,45 C90,45 90,18 118,18" />
+            <path class="wire" pathLength="1" d="M60,45 C90,45 90,72 118,72" />
+            <path class="wire" pathLength="1" d="M162,18 C190,18 190,45 200,45" />
+            <path class="wire" pathLength="1" d="M162,72 C190,72 190,45 200,45" />
+            <path class="flow" d="M60,45 C90,45 90,18 118,18 M60,45 C90,45 90,72 118,72 M162,18 C190,18 190,45 200,45 M162,72 C190,72 190,45 200,45" />
+            <rect class="box" style="--i:0" x="16" y="33" width="44" height="24" rx="6" />
+            <rect class="box" style="--i:1" x="118" y="6" width="44" height="24" rx="6" />
+            <rect class="box" style="--i:2" x="118" y="60" width="44" height="24" rx="6" />
+            <rect class="box lead" style="--i:3" x="200" y="33" width="44" height="24" rx="6" />
+          </svg>
+          <h1>Start a diagram</h1>
+          <p>Type or paste in the editor. It draws itself.</p>
+          <div id="cards"></div>
+          <p class="small">Or drop a file anywhere.</p>
+        </div>
+
+        <aside id="details" class="overlay" hidden></aside>
+
+        <div id="toolbar" class="overlay">
+          <button data-act="out" title="Zoom out">−</button>
+          <span id="zoom">100%</span>
+          <button data-act="in" title="Zoom in">+</button>
+          <button data-act="fit" title="Fit to screen">Fit</button>
+          <button data-act="turn" title="Turn the diagram">Top down</button>
+          <button data-act="play" title="Replay the build">Play</button>
+          <button data-act="flow" title="Moving dots on or off" aria-pressed="true">Flow</button>
+          <span class="rule"></span>
+          <input id="search" type="search" placeholder="Search" aria-label="Search diagram" />
+          <span id="found"></span>
+          <span class="rule"></span>
+          <button data-act="png">PNG</button>
+          <button data-act="svg">SVG</button>
+        </div>
+      </section>
+
+      <aside id="chat" hidden aria-label="Room chat">
+        <div class="head">
+          <h2>Chat</h2>
+          <button id="chat-alerts" type="button">Turn on alerts</button>
+          <button id="chat-close" type="button">Close</button>
+        </div>
+        <ul id="chat-log" aria-live="polite"></ul>
+        <form id="chat-form">
+          <input id="chat-input" placeholder="Message" aria-label="Message" maxlength="1000" autocomplete="off" />
+          <button>Send</button>
+        </form>
+      </aside>
+    </main>
+
+    <section id="compare" hidden aria-label="Compare">
+      <div class="bar">
+        <label>Before <select id="cmp-a"></select></label>
+        <button id="cmp-swap" title="Swap sides">⇄</button>
+        <label>After <select id="cmp-b"></select></label>
+        <span class="tabs">
+          <button data-tab="boards" aria-pressed="true">Diagram</button>
+          <button data-tab="list">Changes</button>
+          <button data-tab="text">Text</button>
+        </span>
+        <span id="cmp-summary"></span>
+        <span class="spacer"></span>
+        <button id="cmp-close">Close</button>
+      </div>
+      <div id="cmp-boards"><div class="board" id="board-a"></div><div class="board" id="board-b"></div></div>
+      <div id="cmp-list" hidden></div>
+      <div id="cmp-text" hidden></div>
+    </section>
+
+    <dialog id="room-dialog"></dialog>
+    <div id="toasts" role="status"></div>
+
+    <input id="file" type="file" hidden accept=".mmd,.mermaid,.loom,.json,.yaml,.yml,.xml,.csv,.tsv,.jsonl,.ndjson,.txt" />
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

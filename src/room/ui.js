@@ -22,8 +22,8 @@ const MESSAGES = {
 
 const remember = (key, value) => {
   try {
-    if (value === undefined) return localStorage.getItem(`nodeloom.${key}`) ?? '';
-    localStorage.setItem(`nodeloom.${key}`, value);
+    if (value === undefined) return localStorage.getItem(`flowloom.${key}`) ?? '';
+    localStorage.setItem(`flowloom.${key}`, value);
   } catch {
     // Not saved. Sharing still works.
   }
@@ -96,7 +96,7 @@ export function createRoomUi({ guest, editor, canvas, current, view, applyMeta, 
       ];
       for (const change of changes) {
         toast(change);
-        alertAway('Nodeloom', change);
+        alertAway('Flowloom', change);
       }
     }
     known = now;

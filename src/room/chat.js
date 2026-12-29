@@ -24,7 +24,7 @@ export function toast(message, onClick) {
 export function alertAway(title, body) {
   if (!document.hidden || globalThis.Notification?.permission !== 'granted') return;
   try {
-    const note = new Notification(title, { body, tag: 'nodeloom' });
+    const note = new Notification(title, { body, tag: 'flowloom' });
     note.onclick = () => window.focus();
   } catch {
     // Some browsers refuse here. The tab title still counts.
@@ -89,7 +89,7 @@ export function createChat(room, me) {
     count();
     const last = fresh.at(-1);
     toast(`${last.name}: ${last.text}`, () => open(true));
-    alertAway(`${last.name} in Nodeloom`, String(last.text));
+    alertAway(`${last.name} in Flowloom`, String(last.text));
   }
 
   function showAlerts() {

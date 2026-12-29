@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { attachRelay } from './relay.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const port = Number(process.env.NODELOOM_SHARE_PORT ?? 5180);
-const host = process.env.NODELOOM_SHARE_HOST ?? '127.0.0.1';
-const { NODELOOM_TLS_CERT: cert, NODELOOM_TLS_KEY: key } = process.env;
+const port = Number(process.env.FLOWLOOM_SHARE_PORT ?? 5180);
+const host = process.env.FLOWLOOM_SHARE_HOST ?? '127.0.0.1';
+const { FLOWLOOM_TLS_CERT: cert, FLOWLOOM_TLS_KEY: key } = process.env;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
 
 if (!existsSync(join(root, 'index.html'))) {
@@ -38,6 +38,6 @@ const server = cert && key ? createTlsServer({ cert: readFileSync(cert), key: re
 attachRelay(server);
 server.listen(port, host, () => {
   const scheme = cert && key ? 'https' : 'http';
-  console.log(`Nodeloom rooms on ${scheme}://${host === '127.0.0.1' ? 'localhost' : host}:${port}`);
-  if (host !== '127.0.0.1' && scheme === 'http') console.log('Other computers need https. Set NODELOOM_TLS_CERT and NODELOOM_TLS_KEY.');
+  console.log(`Flowloom rooms on ${scheme}://${host === '127.0.0.1' ? 'localhost' : host}:${port}`);
+  if (host !== '127.0.0.1' && scheme === 'http') console.log('Other computers need https. Set FLOWLOOM_TLS_CERT and FLOWLOOM_TLS_KEY.');
 });

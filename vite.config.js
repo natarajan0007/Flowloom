@@ -10,7 +10,7 @@ const api = () => {
     server.middlewares.use(apiHandler(undefined, hub));
     attachBridge(server.httpServer, hub);
   };
-  return { name: 'nodeloom-api', configureServer: mount, configurePreviewServer: mount };
+  return { name: 'flowloom-api', configureServer: mount, configurePreviewServer: mount };
 };
 
 export default defineConfig({ plugins: [api()] });

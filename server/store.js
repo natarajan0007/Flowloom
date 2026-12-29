@@ -1,6 +1,6 @@
 // Projects on disk, shared by the web app and the MCP server.
-//   ~/.nodeloom/folders.json
-//   ~/.nodeloom/diagrams/<sessionId>.json
+//   ~/.flowloom/folders.json
+//   ~/.flowloom/diagrams/<sessionId>.json
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,7 +19,7 @@ export class StoreError extends Error {
   }
 }
 
-export function createStore(home = process.env.NODELOOM_HOME || path.join(os.homedir(), '.nodeloom')) {
+export function createStore(home = process.env.FLOWLOOM_HOME || path.join(os.homedir(), '.flowloom')) {
   const dir = path.join(home, 'diagrams');
   const trash = path.join(home, 'trash');
   const foldersFile = path.join(home, 'folders.json');

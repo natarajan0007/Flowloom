@@ -14,7 +14,7 @@ import { createCompare } from './compareview.js';
 import { createRoomUi } from './room/ui.js';
 
 const $ = (s) => document.querySelector(s);
-const STORE = 'nodeloom';
+const STORE = 'flowloom';
 const NAMES = { mermaid: 'Mermaid', loom: 'Loom', json: 'JSON', yaml: 'YAML', xml: 'XML', csv: 'CSV', jsonl: 'JSONL' };
 const EXTENSIONS = { mmd: 'mermaid', mermaid: 'mermaid', loom: 'loom', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', csv: 'csv', tsv: 'csv', jsonl: 'jsonl', ndjson: 'jsonl' };
 

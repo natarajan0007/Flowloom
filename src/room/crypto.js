@@ -26,7 +26,7 @@ export function parseLink(hash) {
 export async function deriveKeys({ id, secret }, passcode = '') {
   const base = await crypto.subtle.importKey('raw', text.encode(`${secret}\0${passcode}`), 'PBKDF2', false, ['deriveBits']);
   const bits = new Uint8Array(await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: text.encode(`nodeloom:${id}`), iterations: 310000 }, base, 512));
+    { name: 'PBKDF2', hash: 'SHA-256', salt: text.encode(`flowloom:${id}`), iterations: 310000 }, base, 512));
   return {
     key: await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']),
     token: urlSafe(bits.slice(32)),

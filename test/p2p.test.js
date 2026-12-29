@@ -30,7 +30,7 @@ test('codes match the published RFC values', () => {
 
 test('peers join with a code, sync, and can be removed', async (t) => {
   const net = await createTestnet(3);
-  const homes = [0, 1, 2].map(() => mkdtempSync(join(tmpdir(), 'nodeloom-p2p-')));
+  const homes = [0, 1, 2].map(() => mkdtempSync(join(tmpdir(), 'flowloom-p2p-')));
   const [host, ben, eve] = homes.map((home) => createHub({ home, bootstrap: net.bootstrap, timeout: 8000 }));
   t.after(async () => {
     await Promise.all([host, ben, eve].map((hub) => hub.close()));

@@ -8,7 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createStore } from '../server/store.js';
 import { compare } from '../src/compare.js';
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nodeloom-'));
+const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'flowloom-'));
 
 test('store keeps versions, rejects stale saves and bad ids', () => {
   const store = createStore(temp());
@@ -40,7 +40,7 @@ test('compare reports loom nodes and edges', () => {
 test('mcp server creates, updates and compares', async () => {
   const home = temp();
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StdioClientTransport({ command: 'node', args: ['mcp/server.js'], env: { ...process.env, NODELOOM_HOME: home } }));
+  await client.connect(new StdioClientTransport({ command: 'node', args: ['mcp/server.js'], env: { ...process.env, FLOWLOOM_HOME: home } }));
   const call = async (name, args) => JSON.parse((await client.callTool({ name, arguments: args })).content[0].text);
   const names = (await client.listTools()).tools.map((t) => t.name);
   assert.ok(names.includes('create_diagram') && names.includes('compare_diagrams'));

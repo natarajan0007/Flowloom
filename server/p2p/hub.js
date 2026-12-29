@@ -2,7 +2,7 @@
 // torrents do, and talk over Hyperswarm's encrypted (Noise) connections.
 // There is no server: every member keeps a copy of the room.
 //
-// Protocol "nodeloom/1"
+// Protocol "flowloom/1"
 //   join     newcomer -> host   room, code, name
 //   welcome  host -> newcomer   members
 //   refused  host -> newcomer   reason
@@ -23,7 +23,7 @@ import { StoreError } from '../store.js';
 import { LARGE, SMALL, read, write } from './frames.js';
 import { STEP, check, stepAt, totp } from './totp.js';
 
-const INVITE = /^nodeloom:([0-9a-f]{32})\.([0-9a-f]{64})$/;
+const INVITE = /^flowloom:([0-9a-f]{32})\.([0-9a-f]{64})$/;
 const ROOM = /^[0-9a-f]{32}$/;
 const TRIES = 5;
 const WINDOW = 10 * 60 * 1000;
@@ -35,7 +35,7 @@ const REASONS = {
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 const clean = (value, fallback) => String(value ?? '').trim().slice(0, 40) || fallback;
 
-export function createHub({ home = process.env.NODELOOM_HOME ?? joinPath(homedir(), '.nodeloom'), bootstrap, timeout = 30000 } = {}) {
+export function createHub({ home = process.env.FLOWLOOM_HOME ?? joinPath(homedir(), '.flowloom'), bootstrap, timeout = 30000 } = {}) {
   const root = joinPath(home, 'p2p');
   const open = new Map(); // room ID -> live room
   const peers = new Map(); // public key (hex) -> connection
@@ -76,7 +76,7 @@ export function createHub({ home = process.env.NODELOOM_HOME ?? joinPath(homedir
   // Networking starts only when a room is used.
   function network() {
     if (swarm) return swarm;
-    const nodes = bootstrap ?? process.env.NODELOOM_BOOTSTRAP?.split(',').map((entry) => {
+    const nodes = bootstrap ?? process.env.FLOWLOOM_BOOTSTRAP?.split(',').map((entry) => {
       const [host, port] = entry.split(':');
       return { host, port: Number(port) };
     });
@@ -225,7 +225,7 @@ export function createHub({ home = process.env.NODELOOM_HOME ?? joinPath(homedir
     });
     open.set(meta.id, room);
     const net = network();
-    net.join(createHash('sha256').update(`nodeloom/1:${meta.id}`).digest(), { server: true, client: true });
+    net.join(createHash('sha256').update(`flowloom/1:${meta.id}`).digest(), { server: true, client: true });
     if (meta.hostKey !== myKey()) net.joinPeer(Buffer.from(meta.hostKey, 'hex'));
     for (const key of peers.keys()) hello(room, key);
     return room;
@@ -238,7 +238,7 @@ export function createHub({ home = process.env.NODELOOM_HOME ?? joinPath(homedir
     return {
       id,
       isHost: host,
-      invite: `nodeloom:${id}.${meta.hostKey}`,
+      invite: `flowloom:${id}.${meta.hostKey}`,
       key: { id, secret: meta.local }, // lets this computer's browser into the room
       members: meta.members,
       online: room.synced.size,
@@ -257,7 +257,7 @@ export function createHub({ home = process.env.NODELOOM_HOME ?? joinPath(homedir
   function forget(id) {
     open.get(id)?.close('gone');
     for (const kind of ['json', 'doc']) rmSync(file(id, kind), { force: true });
-    swarm?.leave(createHash('sha256').update(`nodeloom/1:${id}`).digest())?.catch(() => {});
+    swarm?.leave(createHash('sha256').update(`flowloom/1:${id}`).digest())?.catch(() => {});
   }
 
   return {

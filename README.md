@@ -1,4 +1,4 @@
-# Nodeloom
+# Flowloom
 
 Type or paste data. It draws an interactive diagram. Your work stays on your computer unless you share it.
 
@@ -38,7 +38,7 @@ Motion turns off when your system asks for reduced motion.
 - A saved diagram gets a session ID, such as `s-1a2b3c4d5e6f`. It saves as you type.
 - Open it again with `http://localhost:5173/?s=<session ID>`.
 - **Save version** keeps a copy. Restore or compare it from the panel.
-- Files live in `~/.nodeloom`. Set `NODELOOM_HOME` to move them. Deleted diagrams go to `trash`.
+- Files live in `~/.flowloom`. Set `FLOWLOOM_HOME` to move them. Deleted diagrams go to `trash`.
 
 ## Compare
 
@@ -75,10 +75,10 @@ npm run share
 The link works on this computer only. For other computers, host the room server with `https`:
 
 ```bash
-NODELOOM_SHARE_HOST=0.0.0.0 NODELOOM_TLS_CERT=cert.pem NODELOOM_TLS_KEY=key.pem npm run share
+FLOWLOOM_SHARE_HOST=0.0.0.0 FLOWLOOM_TLS_CERT=cert.pem FLOWLOOM_TLS_KEY=key.pem npm run share
 ```
 
-Then enter its `https` address under **Room server**. Port: `NODELOOM_SHARE_PORT`, default 5180.
+Then enter its `https` address under **Room server**. Port: `FLOWLOOM_SHARE_PORT`, default 5180.
 
 ### Host it for a team
 
@@ -86,7 +86,7 @@ On a company server with Node 22 or later, copy this folder, then run:
 
 ```bash
 npm ci
-NODELOOM_SHARE_HOST=127.0.0.1 npm run share
+FLOWLOOM_SHARE_HOST=127.0.0.1 npm run share
 ```
 
 Put an `https` proxy in front. With Caddy and a DNS name:
@@ -105,7 +105,7 @@ Anyone who can reach the server can create a room. Keep it inside the company ne
 
 ## Direct rooms
 
-No server. Each person runs Nodeloom, and the computers connect to each other.
+No server. Each person runs Flowloom, and the computers connect to each other.
 
 ```bash
 npm install
@@ -124,7 +124,7 @@ npm run dev
 | Encryption | Computer to computer (Noise, through Hyperswarm) |
 | Offline host | Members who know each other keep working. Nobody new can join. |
 | Remove | Only the host. The person keeps what they already saw. |
-| Stored | `~/.nodeloom/p2p`: device key, room secrets and contents. Not encrypted on disk. |
+| Stored | `~/.flowloom/p2p`: device key, room secrets and contents. Not encrypted on disk. |
 
 Limits:
 
@@ -133,9 +133,9 @@ Limits:
 - Some company networks block direct connections. There is no relay fallback.
 - A removal reaches members when they next connect to the host.
 
-To use your own directory node instead, set `NODELOOM_BOOTSTRAP=host:port`.
+To use your own directory node instead, set `FLOWLOOM_BOOTSTRAP=host:port`.
 
-### Protocol `nodeloom/1`
+### Protocol `flowloom/1`
 
 | Message | From, to | Carries |
 |---|---|---|
@@ -153,12 +153,12 @@ Each message is 4 bytes of length, then JSON. The invite holds the room ID and t
 Connect Claude Code from this folder:
 
 ```bash
-claude mcp add nodeloom --scope user -- node "$PWD/mcp/server.js"
+claude mcp add flowloom --scope user -- node "$PWD/mcp/server.js"
 ```
 
 Tools: `list_projects`, `create_folder`, `create_diagram`, `get_diagram`, `update_diagram`, `compare_diagrams`.
 
-Keep `npm run dev` running to view them. An open diagram updates within 2 seconds. Set `NODELOOM_URL` if the port differs.
+Keep `npm run dev` running to view them. An open diagram updates within 2 seconds. Set `FLOWLOOM_URL` if the port differs.
 
 ## Loom format
 

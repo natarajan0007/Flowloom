@@ -8,8 +8,8 @@ import { compare, read } from '../src/compare.js';
 import { TYPES, detect } from '../src/detect.js';
 
 const store = createStore();
-const APP = (process.env.NODELOOM_URL || 'http://localhost:5173').replace(/\/$/, '');
-const server = new McpServer({ name: 'nodeloom', version: '0.2.0' });
+const APP = (process.env.FLOWLOOM_URL || 'http://localhost:5173').replace(/\/$/, '');
+const server = new McpServer({ name: 'flowloom', version: '0.2.0' });
 
 const reply = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] });
 const tool = (name, description, inputSchema, run) =>

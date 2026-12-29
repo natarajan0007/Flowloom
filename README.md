@@ -1,10 +1,52 @@
-# Flowloom
+<div align="center">
 
-Type or paste data. It draws an interactive diagram. Your work stays on your computer unless you share it.
+# 🟩 Flowloom
+
+### Paste data. Get a living diagram.
+
+![Diagrams](https://img.shields.io/badge/diagrams-7_formats-5CC83A?style=for-the-badge)
+![Private](https://img.shields.io/badge/your_data-stays_local-191919?style=for-the-badge)
+![Peer to peer](https://img.shields.io/badge/direct_rooms-no_server-5CC83A?style=for-the-badge)
+![MCP](https://img.shields.io/badge/MCP-ready-454545?style=for-the-badge)
+![Node](https://img.shields.io/badge/Node-22+-747474?style=for-the-badge)
+
+<img src="docs/flowloom.jpg" alt="Flowloom: source text on the left, a coloured system diagram on the right" width="900">
+
+**[Run it](#run)** · **[Share](#rooms)** · **[Direct rooms](#direct-rooms)** · **[MCP](#mcp)** · **[Loom format](#loom-format)**
+
+</div>
+
+Flowloom turns text and data into interactive diagrams. Type on the left, and the picture draws itself on the right. Your work stays on your computer unless you share it.
+
+```mermaid
+flowchart LR
+  in["Your text or file"] --> detect{"Detect type"}
+  detect --> draw["Animated diagram"]
+  draw --> out["PNG or SVG"]
+  draw --> team["Your team"]
+  classDef green fill:#5CC83A,stroke:#5CC83A,color:#000000
+  classDef dark fill:#191919,stroke:#191919,color:#FFFFFF
+  classDef soft fill:#E8E8E8,stroke:#B9B9B9,color:#000000
+  class in soft
+  class detect green
+  class draw dark
+  class out,team soft
+```
+
+| | What you get |
+|---|---|
+| 🧩 **Any input** | Mermaid, Loom, JSON, YAML, XML, CSV, JSONL |
+| 🎞️ **Motion** | Diagrams build step by step, with moving flow dots |
+| 🗂️ **Projects** | Folders, session IDs, versions and compare |
+| 🤝 **Together** | Live cursors and chat |
+| 🔒 **Direct** | Computer to computer, with a 30 second code |
+| 🤖 **MCP** | Claude Code can create and edit diagrams |
 
 ## Run
 
 ```bash
+git clone https://github.com/natarajan0007/Flowloom.git
+cd Flowloom
 npm install
 npm run dev
 ```

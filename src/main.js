@@ -2,6 +2,7 @@ import './styles.css';
 import { detect } from './detect.js';
 import { DATA_PARSERS } from './parsers/data.js';
 import { parseLoom } from './parsers/loom.js';
+import { parseAbl } from './parsers/abl.js';
 import { renderTree } from './render/tree.js';
 import { renderGraph } from './render/graph.js';
 import { renderMermaid, mermaidDirection, turnMermaid } from './render/mermaid.js';
@@ -15,8 +16,9 @@ import { createRoomUi } from './room/ui.js';
 
 const $ = (s) => document.querySelector(s);
 const STORE = 'flowloom';
-const NAMES = { mermaid: 'Mermaid', loom: 'Loom', json: 'JSON', yaml: 'YAML', xml: 'XML', csv: 'CSV', jsonl: 'JSONL' };
-const EXTENSIONS = { mmd: 'mermaid', mermaid: 'mermaid', loom: 'loom', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', csv: 'csv', tsv: 'csv', jsonl: 'jsonl', ndjson: 'jsonl' };
+const GRAPH_PARSERS = { loom: parseLoom, abl: parseAbl };
+const NAMES = { mermaid: 'Mermaid', loom: 'Loom', abl: 'ABL', json: 'JSON', yaml: 'YAML', xml: 'XML', csv: 'CSV', jsonl: 'JSONL' };
+const EXTENSIONS = { mmd: 'mermaid', mermaid: 'mermaid', loom: 'loom', abl: 'abl', json: 'json', yaml: 'yaml', yml: 'yaml', xml: 'xml', csv: 'csv', tsv: 'csv', jsonl: 'jsonl', ndjson: 'jsonl' };
 
 function restore() {
   try {
@@ -103,8 +105,8 @@ async function update() {
       const drawn = await renderMermaid(turnMermaid(source, direction));
       if (ticket !== run) return;
       next = { type, drawn, natural: mermaidDirection(source) };
-    } else if (type === 'loom') {
-      next = { type, doc: parseLoom(source) };
+    } else if (GRAPH_PARSERS[type]) {
+      next = { type, doc: GRAPH_PARSERS[type](source) };
     } else {
       next = { type, ...DATA_PARSERS[type](source) };
     }
@@ -128,7 +130,7 @@ function draw(source = editor.get(), rebuilt = false) {
   if (model.type === 'mermaid') {
     canvas.show(model.drawn.element);
   } else {
-    const drawn = model.type === 'loom'
+    const drawn = GRAPH_PARSERS[model.type]
       ? renderGraph(model.doc, { onSelect: showNode, direction })
       : renderTree(model.root, { collapsed, onSelect: showData, onToggle: toggle, down: direction === 'down' });
     canvas.show(drawn.element);
@@ -152,7 +154,7 @@ function draw(source = editor.get(), rebuilt = false) {
 function currentDirection() {
   if (!model) return null;
   if (model.type === 'mermaid') return model.natural && (direction ?? model.natural);
-  if (model.type === 'loom') return direction ?? model.doc.direction;
+  if (GRAPH_PARSERS[model.type]) return direction ?? model.doc.direction;
   return direction ?? 'right';
 }
 

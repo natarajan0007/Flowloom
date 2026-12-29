@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { detect } from '../src/detect.js';
 import { parseJson, parseYaml, parseCsv, parseJsonl } from '../src/parsers/data.js';
 import { parseLoom } from '../src/parsers/loom.js';
+import { parseAbl } from '../src/parsers/abl.js';
 import { SAMPLES } from '../src/samples.js';
 
 test('every sample is detected as its own type', () => {
@@ -49,4 +50,44 @@ test('loom reads groups, notes and edges', () => {
   assert.equal(doc.groups.length, 3);
   assert.equal(doc.nodes.get('api').notes.length, 2);
   assert.equal(doc.edges.at(-1).dashed, true);
+});
+
+test('abl shows sections, tools, fields and handoffs', () => {
+  const doc = parseAbl(SAMPLES.abl.text);
+  assert.equal(doc.title, 'Library_Helper');
+  assert.deepEqual([...doc.nodes.keys()].filter((id) => id.startsWith('tool:')), ['tool:search_books', 'tool:renew_loan']);
+  assert.equal(doc.nodes.get('tool:renew_loan').notes[1], 'Extend a loan by two weeks.');
+  assert.equal(doc.nodes.get('section:PERSONA').notes.length, 2);
+  assert.equal(doc.nodes.get('section:LIMITATIONS').sub, 'Never waive a fine.');
+  assert.ok(doc.nodes.has('gather:member_id'));
+  assert.equal(doc.edges.find((e) => e.to === 'agent:Fines_Desk').label, 'caller disputes a fine');
+  assert.equal(doc.nodes.get('agent').line, 1);
+});
+
+test('abl flow links steps, and text blocks are not read as sections', () => {
+  const doc = parseAbl(`AGENT: A
+INSTRUCTIONS: |
+  NOTE: this is text, not a section
+  help(them) -> ok
+
+FLOW:
+  entry_point: greet
+  steps:
+    - greet
+    - done
+  greet:
+    RESPOND: "Hi"
+    THEN: done
+  done:
+    THEN: COMPLETE
+`);
+  assert.equal(doc.nodes.has('section:NOTE'), false);
+  assert.deepEqual(doc.edges.filter((e) => e.from.startsWith('step:')).map((e) => `${e.from}>${e.to}`), ['step:greet>step:done']);
+  assert.ok(doc.edges.some((e) => e.label === 'starts' && e.to === 'step:greet'));
+});
+
+test('abl needs a named agent, and yaml agents stay yaml', () => {
+  assert.equal(detect('agent: A\ngoal: g'), 'yaml');
+  assert.equal(detect('# c\nSUPERVISOR: Router\nGOAL: "x"'), 'abl');
+  assert.throws(() => parseAbl('GOAL: "x"'), { line: 1 });
 });

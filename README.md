@@ -4,7 +4,7 @@
 
 ### Paste data. Get a living diagram.
 
-![Diagrams](https://img.shields.io/badge/diagrams-7_formats-5CC83A?style=for-the-badge)
+![Diagrams](https://img.shields.io/badge/diagrams-8_formats-5CC83A?style=for-the-badge)
 ![Private](https://img.shields.io/badge/your_data-stays_local-191919?style=for-the-badge)
 ![Peer to peer](https://img.shields.io/badge/direct_rooms-no_server-5CC83A?style=for-the-badge)
 ![MCP](https://img.shields.io/badge/MCP-ready-454545?style=for-the-badge)
@@ -35,7 +35,7 @@ flowchart LR
 
 | | What you get |
 |---|---|
-| 🧩 **Any input** | Mermaid, Loom, JSON, YAML, XML, CSV, JSONL |
+| 🧩 **Any input** | Mermaid, Loom, ABL, JSON, YAML, XML, CSV, JSONL |
 | 🎞️ **Motion** | Diagrams build step by step, with moving flow dots |
 | 🗂️ **Projects** | Folders, session IDs, versions and compare |
 | 🤝 **Together** | Live cursors and chat |
@@ -55,7 +55,7 @@ Open http://localhost:5173. Tests: `npm test`.
 
 ## Types
 
-Mermaid, Loom, JSON, YAML, XML, CSV, JSONL. The app detects the type. Use the Type menu to force one.
+Mermaid, Loom, ABL, JSON, YAML, XML, CSV, JSONL. The app detects the type. Use the Type menu to force one.
 
 ## Use
 
@@ -219,6 +219,16 @@ api --> bus: publish
 ```
 
 `->` is a call. `-->` is async (dashed). `<->` goes both ways. `direction: down` turns the layout.
+
+## ABL agent files
+
+Load an `.abl` file, or paste it. The agent sits in the middle, with its parts around it. Click a card to read it.
+
+| Drawn as cards | Shown as text under Blueprint |
+|---|---|
+| Tools, Gather fields, Handoff, Delegate, Flow steps | Goal, Persona, Limitations and every other section |
+
+This reads the outline only and does not check the file. Flow branches inside `ON_INPUT` show as links only when they use `THEN` or `GOTO`. YAML agent files draw as YAML.
 
 ## Limits
 

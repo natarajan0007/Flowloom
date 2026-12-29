@@ -1,4 +1,4 @@
-export const TYPES = ['mermaid', 'loom', 'json', 'yaml', 'xml', 'csv', 'jsonl'];
+export const TYPES = ['mermaid', 'loom', 'abl', 'json', 'yaml', 'xml', 'csv', 'jsonl'];
 
 const MERMAID =
   /^(flowchart|graph|sequenceDiagram|classDiagram(-v2)?|stateDiagram(-v2)?|erDiagram|journey|gantt|pie|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4\w+|sankey(-beta)?|xychart(-beta)?|block(-beta)?|packet(-beta)?|kanban|architecture(-beta)?)(?=\s|;|$)/;
@@ -34,6 +34,8 @@ export function detect(text) {
   if (!t) return null;
   if (MERMAID.test(firstCodeLine(t))) return 'mermaid';
   if (t.startsWith('<')) return 'xml';
+  // ABL names its agent in capitals. Its tool signatures also contain "->".
+  if (/^(AGENT|SUPERVISOR):[ \t]*\S/m.test(t) && /^([A-Z][A-Z_ ]*:|#|\/\/)/.test(t)) return 'abl';
   const lines = t.split('\n').filter((l) => l.trim());
   if (t[0] === '{' || t[0] === '[') {
     if (parses(t)) return 'json';

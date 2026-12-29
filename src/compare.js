@@ -1,6 +1,7 @@
 // Structural and line comparison. Pure functions, shared by the app and the MCP server.
 import { DATA_PARSERS } from './parsers/data.js';
 import { parseLoom } from './parsers/loom.js';
+import { parseAbl } from './parsers/abl.js';
 import { detect } from './detect.js';
 
 // Longest common subsequence over two lists of strings: [[i, j], ...] pairs.
@@ -45,6 +46,7 @@ export function lineDiff(before, after) {
 export function read(text, type) {
   const kind = !type || type === 'auto' ? detect(text) : type;
   if (kind === 'loom') return { kind, shape: 'graph', doc: parseLoom(text) };
+  if (kind === 'abl') return { kind, shape: 'graph', doc: parseAbl(text) };
   if (DATA_PARSERS[kind]) return { kind, shape: 'tree', ...DATA_PARSERS[kind](text) };
   return { kind, shape: 'text' };
 }

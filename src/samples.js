@@ -48,6 +48,42 @@ api -> db: write
 api --> bus: publish
 `,
   },
+  abl: {
+    name: 'ABL agent',
+    hint: 'Agent Blueprint Language files',
+    file: 'library.agent.abl',
+    text: `AGENT: Library_Helper
+VERSION: "1.0"
+DESCRIPTION: "Helps members find and renew books."
+
+GOAL: "Solve the request in one call."
+
+PERSONA: |
+  Calm and brief.
+  Confirms titles before acting.
+
+LIMITATIONS:
+  - "Never waive a fine."
+  - "Never share another member's loans."
+
+TOOLS:
+  search_books(query: string, limit: number = 3) -> object
+    description: "Search the catalog."
+  renew_loan(loan_id: string) -> object
+    description: "Extend a loan by two weeks."
+
+GATHER:
+  member_id:
+    type: string
+    prompt: "What is your member number?"
+
+HANDOFF:
+  - TO: Fines_Desk
+    WHEN: caller disputes a fine
+  - TO: Front_Desk
+    WHEN: caller asks for a person
+`,
+  },
   json: {
     name: 'JSON',
     hint: 'Objects, arrays and nested data',

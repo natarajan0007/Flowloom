@@ -59,11 +59,11 @@ main { flex: 1; min-height: 0; display: flex; }
 .stage text.current { paint-order: stroke; stroke: var(--green); stroke-width: 4px; stroke-linejoin: round; }
 
 #start { position: absolute; inset: 0 0 70px; margin: auto; height: fit-content; max-height: calc(100% - 90px); overflow: auto; width: min(680px, 92%); text-align: center; container-type: inline-size; }
-@container (max-width: 560px) { #cards { grid-template-columns: repeat(2, 1fr); } }
+@container (max-width: 440px) { #cards { grid-template-columns: repeat(2, 1fr); } }
 #start h1 { font-size: 24px; margin: 0; }
 #start p { margin: 4px 0 18px; color: var(--g800); }
 #start p.small { margin: 10px 0 0; font-size: 12px; }
-#cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--g300); border: 1px solid var(--g300); border-radius: 12px; overflow: hidden; text-align: left; }
+#cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--g300); border: 1px solid var(--g300); border-radius: 12px; overflow: hidden; text-align: left; }
 #cards button { border: 0; border-radius: 0; padding: 16px; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; font: 600 15px 'Inter Tight', sans-serif; }
 #cards button:hover { background: var(--oat); }
 #cards button span { display: block; font: 400 12px 'Inter Tight', sans-serif; color: var(--g800); }
